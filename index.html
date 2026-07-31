@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3쿠션 파이브앤하프 계산 연습</title>
+<style>
+:root{
+  --slate:#123B4D;
+  --slate-deep:#0B2836;
+  --chalk:#EDE6D6;
+  --chalk-dim:#B9B0A0;
+  --brass:#C89B3C;
+  --clay:#B4462F;
+  --moss:#4E7C4A;
+  --line:rgba(237,230,214,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--slate-deep);
+  color:var(--chalk);
+  font-family:"Helvetica Neue",Helvetica,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding:32px 20px 60px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{width:100%;max-width:760px}
+
+header{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:16px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:26px;
+  flex-wrap:wrap;
+}
+h1{
+  font-size:19px;
+  font-weight:500;
+  letter-spacing:-.01em;
+}
+.formula{
+  font-size:13px;
+  color:var(--chalk-dim);
+  letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.credit{
+  font-size:11px;
+  color:var(--chalk-dim);
+  opacity:.6;
+  letter-spacing:.06em;
+  margin-top:6px;
+}
+
+.howto{
+  font-size:13px;
+  line-height:1.6;
+  color:var(--chalk-dim);
+  margin:-14px 0 22px;
+}
+.howto b{color:var(--chalk);font-weight:500}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:1px;
+  background:var(--line);
+  border:1px solid var(--line);
+  margin-bottom:22px;
+}
+.stat{background:var(--slate-deep);padding:12px 16px}
+.stat-k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--chalk-dim)}
+.stat-v{font-size:22px;font-weight:400;margin-top:3px;font-variant-numeric:tabular-nums}
+
+.board{
+  background:var(--slate);
+  border:1px solid var(--line);
+  padding:18px;
+}
+svg{display:block;width:100%;height:auto}
+.hot{cursor:pointer}
+.hot:hover .halo{opacity:.5}
+
+.readout{
+  min-height:74px;
+  margin:18px 0 20px;
+  padding:14px 16px;
+  border-left:2px solid var(--line);
+  font-size:14px;
+  line-height:1.65;
+}
+.readout .tag{font-weight:500;letter-spacing:.02em}
+.ok .tag{color:var(--moss)}
+.no .tag{color:var(--clay)}
+.ok{border-left-color:var(--moss)}
+.no{border-left-color:var(--clay)}
+.sub{color:var(--chalk-dim);font-variant-numeric:tabular-nums}
+
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+button{
+  font:inherit;
+  font-size:14px;
+  color:var(--chalk);
+  background:transparent;
+  border:1px solid var(--line);
+  padding:11px 22px;
+  cursor:pointer;
+  letter-spacing:.02em;
+  transition:background .15s,border-color .15s;
+}
+button:hover{background:rgba(237,230,214,.07);border-color:rgba(237,230,214,.34)}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button.go{flex:1;min-width:180px}
+button:disabled{opacity:.35;cursor:default}
+
+.legend{
+  display:flex;
+  gap:20px;
+  flex-wrap:wrap;
+  margin-top:22px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+  font-size:12px;
+  color:var(--chalk-dim);
+}
+.legend span{display:flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+
+@media (max-width:520px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:last-child{grid-column:span 2}
+  h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>3쿠션 파이브앤하프 계산 연습</h1>
+  <div class="formula">수구 − 1쿠션 = 3쿠션</div>
+  <div class="credit">Created by Choi. G. A</div>
+</header>
+
+<p class="howto">크림색 수구와 빨강·흰색 목표구가 놓이면, <b>수구값 − 3쿠션값</b>으로 1쿠션값을 구해 반대편 장쿠션의 해당 지점을 클릭하세요. 헷갈리면 힌트로 눈금 숫자를 켤 수 있습니다.</p>
+
+<div class="stats">
+  <div class="stat"><div class="stat-k">출발 코너</div><div class="stat-v" id="s-corner">—</div></div>
+  <div class="stat"><div class="stat-k">정답</div><div class="stat-v" id="s-score">0 / 0</div></div>
+  <div class="stat"><div class="stat-k">연속</div><div class="stat-v" id="s-streak">0</div></div>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="readout" id="readout">반대편 장쿠션에서 조준할 1쿠션 지점을 클릭하세요.</div>
+
+<div class="controls">
+  <button class="go" id="btn-next">다음 문제</button>
+  <button id="btn-hint">힌트</button>
+  <button id="btn-reveal">정답</button>
+  <button id="btn-reset">기록 지우기</button>
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:#F2E9CF;border:1px solid #8A7233"></i>수구</span>
+  <span><i class="dot" style="background:#FFFFFF"></i>목표 흰공 &mdash; 3쿠션 지점</span>
+  <span><i class="dot" style="background:#B4462F"></i>목표 빨간공</span>
+</div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var W=620,H=330,X0=76,Y0=52,TW=480,TH=240;
+var P=TW/8, PV=TH/4;
+
+// Anchor tables: [value, pointPositionFromStartCorner]
+var CUE_LONG=[[50,0],[45,1],[40,2],[35,3],[30,4],[25,5],[20,6]];
+var CUE_SHORT=[[60,1],[70,2],[80,2.5],[90,3]];
+var C1=[[10,7],[20,6],[30,5],[40,4],[50,3],[60,2.5],[70,2],[80,1.5],[90,1],[100,.5]];
+var C3=[[10,7],[20,6],[30,5],[40,4],[50,3.5],[60,3],[70,2.5],[80,2],[90,1.5],[100,1]];
+var CORNERS=["좌하단","우하단","좌상단","우상단"];
+
+var TOL=0; // 1쿠션 채점: 정확히 일치
+
+// Convert a value to a point position by linear interpolation over a table
+// sorted so value increases. Returns point (0..8) or null if out of range.
+function valToPt(val,table){
+  var t=table.slice().sort(function(a,b){return a[0]-b[0];});
+  if(val<t[0][0]||val>t[t.length-1][0]) return null;
+  for(var i=0;i<t.length-1;i++){
+    if(val>=t[i][0]&&val<=t[i+1][0]){
+      var r=(val-t[i][0])/(t[i+1][0]-t[i][0]);
+      return t[i][1]+r*(t[i+1][1]-t[i][1]);
+    }
+  }
+  return t[t.length-1][1];
+}
+// Convert a point position back to a value (inverse), table sorted by point.
+function ptToVal(pt,table){
+  var t=table.slice().sort(function(a,b){return a[1]-b[1];});
+  if(pt<=t[0][1]) return t[0][0];
+  if(pt>=t[t.length-1][1]) return t[t.length-1][0];
+  for(var i=0;i<t.length-1;i++){
+    if(pt>=t[i][1]&&pt<=t[i+1][1]){
+      var r=(pt-t[i][1])/(t[i+1][1]-t[i][1]);
+      return t[i][0]+r*(t[i+1][0]-t[i][0]);
+    }
+  }
+  return t[t.length-1][0];
+}
+
+var score=0,total=0,streak=0,cur=null,done=false;
+
+var elBoard=document.getElementById("board");
+var elRead=document.getElementById("readout");
+var elCorner=document.getElementById("s-corner");
+var elScore=document.getElementById("s-score");
+var elStreak=document.getElementById("s-streak");
+var btnReveal=document.getElementById("btn-reveal");
+
+function px(pt,fx){return fx? X0+TW-pt*P : X0+pt*P;}
+function py(pt,fy){return fy? Y0+TH-pt*PV : Y0+pt*PV;}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function randInt(lo,hi){return lo+Math.floor(Math.random()*(hi-lo+1));}
+
+function newRound(){
+  var corner, fx, fy, cueVal, cuePt, side, three, a1;
+  var tries=0;
+  do{
+    corner=Math.floor(Math.random()*4);
+    fx=(corner===1||corner===3); fy=(corner===2||corner===3);
+    if(Math.random()<0.25){
+      // short rail: 5단위 (60,65,70,75,80,85,90)
+      side="short";
+      cueVal=randInt(12,18)*5;              // 60..90 step 5
+      cuePt=valToPt(cueVal,CUE_SHORT);
+    }else{
+      // long rail: 5단위. 수구 30 이하는 전체의 ~10%로 제한
+      side="long";
+      if(Math.random()<0.35){ cueVal=randInt(4,6)*5; }   // 20,25,30 (전체의 ~10%)
+      else { cueVal=randInt(7,10)*5; }                    // 35,40,45,50
+      cuePt=valToPt(cueVal,CUE_LONG);
+    }
+    // 3쿠션 목적구: 다이아몬드 포인트 기준(10단위) 그대로
+    three=pick(C3);
+    a1=cueVal-three[0];                     // 정답 1쿠션 값 (1단위)
+    tries++;
+  }while((cuePt==null || a1<10 || a1>100) && tries<80);
+
+  if(cuePt==null||a1<10||a1>100){ // safe fallback
+    corner=0;fx=false;fy=false;side="long";cueVal=50;cuePt=0;three=[20,6];a1=30;
+  }
+
+  var a1pt=valToPt(a1,C1);
+
+  // --- 수구 공을 벽에서 안쪽으로 띄우기 (장쿠션 출발에 한함) ---
+  // 수구값 지점(출발 장쿠션의 cuePt)과 1쿠션 목표점을 잇는 직선 위에서,
+  // 출발 벽으로부터 안쪽으로 일정 거리 떨어진 곳에 실제 공을 그린다.
+  // 좌표계: pt = 출발 코너로부터 장축 거리(0~8), su = 출발 장쿠션에서 안쪽 거리(0~4)
+  var ballP, ballSu, offWall;
+  if(side==="long"){
+    var startPt=cuePt, startSu=0;
+    var oneP=a1pt, oneSu=4;                 // 1쿠션은 반대 장쿠션(su=4)
+    var dP=oneP-startPt, dSu=oneSu-startSu; // 라인 방향(포인트 단위)
+    offWall = 0.6 + Math.random()*1.4;      // 벽에서 안쪽 0.6~2.0 포인트
+    var tRatio = offWall/(dSu||1);
+    if(tRatio>0.5) tRatio=0.5;              // 지나치게 멀어지지 않게
+    ballP = startPt + dP*tRatio;
+    ballSu = startSu + dSu*tRatio;
+    offWall = true;
+  } else {
+    ballP=0; ballSu=cuePt; offWall=false;   // 단쿠션: 공은 벽 위 그대로
+  }
+  cur={corner:corner,fx:fx,fy:fy,cueVal:cueVal,cuePt:cuePt,side:side,
+       a1:a1,a1pt:a1pt,v3:three[0],p3:three[1],
+       ballP:ballP,ballSu:ballSu,offWall:offWall};
+
+  computeGeometry();
+  done=false;
+  elCorner.textContent=CORNERS[corner];
+  elRead.className="readout";
+  elRead.textContent="반대편 장쿠션에서 조준할 1쿠션 지점을 클릭하세요.";
+  render();
+}
+
+function computeGeometry(){
+  var fx=cur.fx, fy=cur.fy;
+  var oppY = fy ? Y0+TH : Y0;
+  var nearY = fy ? Y0 : Y0+TH;
+  var farX = fx ? X0 : X0+TW;
+
+  var cueX,cueY;
+  if(cur.side==="long"){
+    cueX = px(cur.ballP,fx);
+    cueY = fy ? Y0 + cur.ballSu*PV : Y0+TH - cur.ballSu*PV;
+  } else {
+    cueX = px(0,fx);
+    cueY = py(4-cur.cuePt,fy);
+  }
+
+  var p1x=px(cur.a1pt,fx), p1y=oppY;      // 1쿠션(반대 장쿠션)
+  var p3x=px(cur.p3,fx),   p3y=nearY;     // 3쿠션(출발 쪽 장쿠션)
+
+  // 1쿠션→2쿠션(단쿠션 반사)
+  var dx=p1x-cueX, dy=p1y-cueY;
+  var p2x=farX, p2y=p1y;
+  if(Math.abs(dx)>0.001) p2y = p1y - dy*((farX-p1x)/dx);
+  var lim1=Math.min(Y0,Y0+TH), lim2=Math.max(Y0,Y0+TH);
+  if(p2y<lim1)p2y=lim1; if(p2y>lim2)p2y=lim2;
+
+  // 2쿠션→3쿠션 입사 방향을 3쿠션 장쿠션(수평 벽)에 거울 반사 → 올라오는 방향
+  var ix=p3x-p2x, iy=p3y-p2y;
+  var rx=ix, ry=-iy;                       // 수평벽 반사: 수직성분 반전
+  var rl=Math.sqrt(rx*rx+ry*ry)||1; rx/=rl; ry/=rl;
+  // 올라오는 방향은 테이블 안쪽을 향해야 함 (inward 부호 보정)
+  var inward = fy ? 1 : -1;
+  if((ry>0)!==(inward>0)){ rx=-rx; ry=-ry; }
+
+  cur.geo={cueX:cueX,cueY:cueY,p1x:p1x,p1y:p1y,p2x:p2x,p2y:p2y,p3x:p3x,p3y:p3y,rx:rx,ry:ry};
+}
+
+function render(){
+  var fx=cur.fx, fy=cur.fy;
+  // 수구 공 위치: 장쿠션은 띄운 위치(ballP/ballSu), 단쿠션은 벽 위
+  var cueX, cueY;
+  if(cur.side==="long"){
+    cueX = px(cur.ballP, fx);
+    cueY = fy ? Y0 + cur.ballSu*PV : Y0+TH - cur.ballSu*PV;
+  } else {
+    cueX = px(0,fx);
+    cueY = py(4-cur.cuePt,fy);
+  }
+  var tX=px(cur.p3,fx), tY=py(4,fy);
+  var inward = fy ? 1 : -1;
+  var oppY = fy ? Y0+TH : Y0;
+  var nearY = fy ? Y0 : Y0+TH;
+  var s=[];
+
+  s.push('<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img">');
+  s.push('<title>3쿠션 배치. 출발 코너 '+CORNERS[cur.corner]+'.</title>');
+  s.push('<rect x="'+X0+'" y="'+Y0+'" width="'+TW+'" height="'+TH+'" fill="#1A5266" stroke="#E8DCC0" stroke-width="1" stroke-opacity=".28"/>');
+
+  for(var i=1;i<8;i++){
+    var x=X0+i*P;
+    s.push('<line x1="'+x+'" y1="'+oppY+'" x2="'+x+'" y2="'+(oppY+(fy?-11:11))+'" stroke="#E8DCC0" stroke-opacity=".62" stroke-width="1.4"/>');
+    s.push('<line x1="'+x+'" y1="'+nearY+'" x2="'+x+'" y2="'+(nearY+(fy?11:-11))+'" stroke="#E8DCC0" stroke-opacity=".26" stroke-width="1"/>');
+  }
+  for(var j=1;j<4;j++){
+    var y=Y0+j*PV, xb=fx?X0+TW:X0;
+    s.push('<line x1="'+xb+'" y1="'+y+'" x2="'+(xb+(fx?11:-11))+'" y2="'+y+'" stroke="#E8DCC0" stroke-opacity=".26" stroke-width="1"/>');
+  }
+
+  var cLbl = fx ? X0+TW : X0;
+  var cLblY = fy ? Y0 : Y0+TH;
+  s.push('<circle cx="'+cLbl+'" cy="'+cLblY+'" r="5" fill="#C89B3C"/>');
+
+  // faint origin indicator: diagonal arrow pointing into the table from the start corner
+  var dirX = fx ? -1 : 1, dirY = fy ? 1 : -1;
+  var ax0 = cLbl + dirX*26, ay0 = cLblY + dirY*26;
+  var ax1 = cLbl + dirX*74, ay1 = cLblY + dirY*74;
+  var ux=(ax1-ax0), uy=(ay1-ay0), ul=Math.sqrt(ux*ux+uy*uy); ux/=ul; uy/=ul;
+  var wx=-uy, wy=ux, hl=8, hw=5;
+  var hbx=ax1-ux*hl, hby=ay1-uy*hl;
+  s.push('<g opacity=".22">');
+  s.push('<line x1="'+ax0+'" y1="'+ay0+'" x2="'+ax1+'" y2="'+ay1+'" stroke="#E8DCC0" stroke-width="3" stroke-linecap="round"/>');
+  s.push('<path d="M'+ax1+' '+ay1+' L'+(hbx+wx*hw)+' '+(hby+wy*hw)+' L'+(hbx-wx*hw)+' '+(hby-wy*hw)+' Z" fill="#E8DCC0"/>');
+  s.push('<text x="'+(cLbl+dirX*20)+'" y="'+(cLblY+dirY*16)+'" fill="#E8DCC0" opacity=".8" font-size="10" font-family="sans-serif" text-anchor="middle">출발</text>');
+  s.push('</g>');
+
+  s.push('<g id="hint"></g>');
+  s.push('<g id="path"></g>');
+  s.push('<g id="mark"></g>');
+
+  // 수구 뒤 부채꼴(반투명): 중심선 = 조준 연장선(공→1쿠션의 반대, 공 뒤)
+  {
+    var G1=cur.geo;
+    var ax=cueX-G1.p1x, ay=cueY-G1.p1y, al=Math.sqrt(ax*ax+ay*ay)||1; // 공 뒤 방향
+    var cdir=Math.atan2(ay,ax);
+    var half=22.5*Math.PI/180;    // ±22.5° = 45° 부채꼴
+    var R=(cur.side==="long") ? 120 : 46;   // 벽에 붙은 경우(단쿠션) 작게 그려 잘림 방지
+    var x1=cueX+Math.cos(cdir-half)*R, y1=cueY+Math.sin(cdir-half)*R;
+    var x2=cueX+Math.cos(cdir+half)*R, y2=cueY+Math.sin(cdir+half)*R;
+    s.push('<path d="M'+cueX+' '+cueY+' L'+x1+' '+y1+' A'+R+' '+R+' 0 0 1 '+x2+' '+y2+' Z" '+
+           'fill="#F2E9CF" fill-opacity=".14"/>');
+  }
+
+  s.push('<circle cx="'+cueX+'" cy="'+cueY+'" r="9.5" fill="#F2E9CF" stroke="#8A7233" stroke-width="1.4"/>');
+  // 목적구: 3쿠션 지점에서 올라오는 반사 방향(거울 반사) 선상에 배치
+  var G=cur.geo;
+  var t3off = 0.5*PV;                       // 벽에서 안쪽 0.5포인트(반사 방향 기준)
+  var cx3 = G.p3x + G.rx*t3off;             // 두 공 중심(반사선 위, 벽에서 0.5pt)
+  var cy3 = G.p3y + G.ry*t3off;
+  var perpx = -G.ry, perpy = G.rx;          // 반사선에 수직(횡 방향)
+  var sep = 10.5;                           // 두 공 횡 간격
+  var b1x=cx3-perpx*sep, b1y=cy3-perpy*sep; // 흰공
+  var b2x=cx3+perpx*sep, b2y=cy3+perpy*sep; // 빨간공
+  // 두 공이 당구대 밖으로 나가지 않게 공통 이동으로 보정
+  var rB=9.5, minX=X0+rB, maxX=X0+TW-rB, minY=Y0+rB, maxY=Y0+TH-rB;
+  var shiftX=0, shiftY=0;
+  var loX=Math.min(b1x,b2x), hiX=Math.max(b1x,b2x);
+  var loY=Math.min(b1y,b2y), hiY=Math.max(b1y,b2y);
+  if(loX<minX) shiftX=minX-loX; else if(hiX>maxX) shiftX=maxX-hiX;
+  if(loY<minY) shiftY=minY-loY; else if(hiY>maxY) shiftY=maxY-hiY;
+  b1x+=shiftX; b2x+=shiftX; b1y+=shiftY; b2y+=shiftY;
+  s.push('<circle cx="'+b1x+'" cy="'+b1y+'" r="9.5" fill="#FFFFFF"/>');
+  s.push('<circle cx="'+b2x+'" cy="'+b2y+'" r="9.5" fill="#B4462F"/>');
+  // 3쿠션 반사 연장선은 정답 확인 후에만 표시(풀 때 방향 노출 방지)
+  s.push('<g id="exit3"></g>');
+
+  s.push('<rect class="hot" x="'+X0+'" y="'+(oppY-16)+'" width="'+TW+'" height="32" fill="transparent" style="cursor:pointer"/>');
+
+  // prompt guiding first-time users to click the 1st-cushion rail
+  var promptY = oppY + (fy ? 30 : -22);
+  var arrow = fy ? '▼' : '▲';
+  s.push('<g id="prompt"><text x="'+(X0+TW/2)+'" y="'+promptY+'" '+
+         'text-anchor="middle" fill="#C89B3C" font-size="12" font-family="sans-serif" opacity=".85">'+
+         arrow+' 이 쿠션에서 1쿠션 지점을 클릭'+
+         '<animate attributeName="opacity" values=".85;.3;.85" dur="1.8s" repeatCount="indefinite"/>'+
+         '</text></g>');
+
+  s.push('</svg>');
+  elBoard.innerHTML=s.join("");
+
+  var hot=elBoard.querySelector(".hot");
+  if(hot) hot.addEventListener("click",onPick);
+}
+
+// map a click x-coordinate to a point position then to a 1쿠션 value
+function xToPt(x,fx){ return fx ? (X0+TW-x)/P : (x-X0)/P; }
+
+function onPick(e){
+  if(done) return;
+  var svg=elBoard.querySelector("svg");
+  var r=svg.getBoundingClientRect();
+  var sx=e.clientX-r.left;
+  var vx=W*(sx/r.width);                 // to svg user units
+  var pt=xToPt(vx,cur.fx);
+  if(pt<0)pt=0; if(pt>8)pt=8;
+  var val=Math.round(ptToVal(pt,C1));
+  var fy=cur.fy;
+  var clickX=px(pt,cur.fx), clickY=fy?Y0+TH:Y0;
+  judge(val,clickX,clickY);
+}
+
+function drawExit3(){
+  var G=cur.geo;
+  var el=document.getElementById("exit3");
+  if(!el) return;
+  el.innerHTML='<line x1="'+G.p3x+'" y1="'+G.p3y+'" x2="'+(G.p3x+G.rx*58)+'" y2="'+(G.p3y+G.ry*58)+'" stroke="#E8DCC0" stroke-width="1.2" stroke-dasharray="3 3" stroke-opacity=".5"/>'+
+              '<circle cx="'+G.p3x+'" cy="'+G.p3y+'" r="3" fill="#E8DCC0" fill-opacity=".5"/>';
+}
+
+function drawPath(){
+  var G=cur.geo;
+  var pts=[[G.cueX,G.cueY],[G.p1x,G.p1y],[G.p2x,G.p2y],[G.p3x,G.p3y]];
+  var d="M"+pts[0][0]+" "+pts[0][1];
+  for(var i=1;i<pts.length;i++){ d+="L"+pts[i][0]+" "+pts[i][1]; }
+  var g='<path d="'+d+'" fill="none" stroke="#C89B3C" stroke-width="2" '+
+        'stroke-linejoin="round" stroke-opacity=".9"/>';
+  for(var j=1;j<pts.length;j++){
+    g+='<circle cx="'+pts[j][0]+'" cy="'+pts[j][1]+'" r="3.5" fill="#C89B3C"/>';
+  }
+  document.getElementById("path").innerHTML=g;
+}
+
+function judge(v,x,y){
+  done=true; total++;
+  var diff=Math.abs(v-cur.a1);
+  var ok=(diff<=TOL);
+  if(ok){score++;streak++;} else {streak=0;}
+
+  var mk='<circle cx="'+x+'" cy="'+y+'" r="11" fill="none" stroke="'+(ok?"#4E7C4A":"#B4462F")+'" stroke-width="3"/>';
+  // always show the exact answer position (brass dashed)
+  var ax=px(cur.a1pt,cur.fx), ay=cur.fy?Y0+TH:Y0;
+  mk+='<circle cx="'+ax+'" cy="'+ay+'" r="11" fill="none" stroke="#C89B3C" stroke-width="3" stroke-dasharray="4 3"/>';
+  document.getElementById("mark").innerHTML=mk;
+  var pr=document.getElementById("prompt"); if(pr) pr.innerHTML="";
+  drawPath();
+  drawExit3();
+
+  elScore.textContent=score+" / "+total;
+  elStreak.textContent=streak;
+
+  if(ok){
+    elRead.className="readout ok";
+    elRead.innerHTML='<span class="tag">정답</span><br><span class="sub">수구 '+cur.cueVal+' − 1쿠션 '+cur.a1+' = 3쿠션 '+cur.v3+'</span>';
+  }else{
+    elRead.className="readout no";
+    elRead.innerHTML='<span class="tag">오답</span> &mdash; 클릭 '+v+', 정답 1쿠션 '+cur.a1+'<br><span class="sub">수구 '+cur.cueVal+' − '+cur.a1+' = 3쿠션 '+cur.v3+'</span>';
+  }
+}
+
+document.getElementById("btn-next").addEventListener("click",newRound);
+
+function showHint(){
+  var layer=document.getElementById("hint");
+  if(layer && layer.innerHTML.trim()!==""){ layer.innerHTML=""; return; }
+  var fx=cur.fx, fy=cur.fy;
+  var oppY = fy ? Y0+TH : Y0;
+  var nearY = fy ? Y0 : Y0+TH;
+  var lblOpp = oppY + (fy ? 15 : -8);
+  var lbl3   = nearY + (fy ? -8 : 15);
+  var g=[];
+
+  // 1쿠션 numbers on the opposite long rail (blue)
+  for(var i=0;i<C1.length;i++){
+    var x1=px(C1[i][1],fx);
+    g.push('<text x="'+x1+'" y="'+lblOpp+'" fill="#7FB2D6" font-size="11" '+
+           'text-anchor="middle" font-family="sans-serif">'+C1[i][0]+'</text>');
+  }
+  // 3쿠션 numbers on the near long rail (green)
+  for(var j=0;j<C3.length;j++){
+    var x3=px(C3[j][1],fx);
+    g.push('<text x="'+x3+'" y="'+lbl3+'" fill="#8FC08A" font-size="11" '+
+           'text-anchor="middle" font-family="sans-serif">'+C3[j][0]+'</text>');
+  }
+  // 수구 numbers — long rail (outer, brass) + short rail
+  var lblCue = nearY + (fy ? -22 : 29);
+  for(var a=0;a<CUE_LONG.length;a++){
+    var xc=px(CUE_LONG[a][1],fx);
+    g.push('<text x="'+xc+'" y="'+lblCue+'" fill="#D8B25A" font-size="11" '+
+           'text-anchor="middle" font-family="sans-serif">'+CUE_LONG[a][0]+'</text>');
+  }
+  var sx = fx ? X0+TW : X0;
+  var sside = fx ? 14 : -14;
+  for(var b=0;b<CUE_SHORT.length;b++){
+    var yc=py(4-CUE_SHORT[b][1],fy);
+    g.push('<text x="'+(sx+sside)+'" y="'+(yc+4)+'" fill="#D8B25A" font-size="11" '+
+           'text-anchor="middle" font-family="sans-serif">'+CUE_SHORT[b][0]+'</text>');
+  }
+  document.getElementById("hint").innerHTML=g.join("");
+}
+
+document.getElementById("btn-hint").addEventListener("click",showHint);
+
+btnReveal.addEventListener("click",function(){
+  if(done) return;
+  done=true;
+  var ax=px(cur.a1pt,cur.fx), ay=cur.fy?Y0+TH:Y0;
+  document.getElementById("mark").innerHTML=
+    '<circle cx="'+ax+'" cy="'+ay+'" r="11" fill="none" stroke="#C89B3C" stroke-width="3"/>';
+  var pr=document.getElementById("prompt"); if(pr) pr.innerHTML="";
+  drawPath();
+  drawExit3();
+  elRead.className="readout";
+  elRead.innerHTML='<span class="tag">정답 1쿠션 '+cur.a1+'</span><br><span class="sub">수구 '+cur.cueVal+' − '+cur.a1+' = 3쿠션 '+cur.v3+'</span>';
+});
+
+document.getElementById("btn-reset").addEventListener("click",function(){
+  score=0;total=0;streak=0;
+  elScore.textContent="0 / 0";
+  elStreak.textContent="0";
+  newRound();
+});
+
+document.addEventListener("keydown",function(e){
+  if(e.key===" "||e.key==="Enter"){
+    if(document.activeElement && document.activeElement.tagName==="BUTTON") return;
+    e.preventDefault(); newRound();
+  }
+});
+
+newRound();
+})();
+</script>
+</body>
+</html>
